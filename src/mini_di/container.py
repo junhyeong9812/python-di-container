@@ -95,3 +95,16 @@ class Container:
         except NameError:
             return set()
         return {t for name, t in hints.items() if name != "return" and isinstance(t, type)}
+
+def bootstrap(package_name: str, *, eager:bool = True) -> Container:
+    from .scanner import scan_package
+
+    scan_package(package_name)
+    container = Container()
+    order = container.topological_order()
+    if eager:
+        for cls in order:
+            meta = registry_get(cls)
+            if meta is not None and meta.scope == Scope.SINGLETON:
+                container.resolve(cls)
+    return container
